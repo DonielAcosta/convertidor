@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convertidor BDV</title>
+  <style>
+    :root {
+      --ink: #142033;
+      --muted: #5c6b80;
+      --line: #d7dfeb;
+      --paper: #f4f7fb;
+      --card: #ffffff;
+      --navy: #0e2a4a;
+      --gold: #c9a227;
+      --gold-deep: #a48416;
+      --danger: #9b2335;
+      --ok: #0f6b45;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 100% -10%, rgba(201, 162, 39, 0.18), transparent 60%),
+        linear-gradient(180deg, #e8eef6 0%, var(--paper) 40%);
+    }
+
+    main {
+      width: min(720px, calc(100% - 32px));
+      margin: 48px auto 64px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+      letter-spacing: -0.03em;
+    }
+
+    header p {
+      margin: 0 0 28px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 16px 40px rgba(14, 42, 74, 0.08);
+    }
+
+    .card + .card { margin-top: 20px; }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+    }
+
+    .card .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .drop {
+      border: 1.5px dashed #b7c4d6;
+      border-radius: 14px;
+      background: #f8fafc;
+      min-height: 180px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 28px 20px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .drop:hover,
+    .drop:focus-visible,
+    .drop.over {
+      border-color: var(--gold-deep);
+      background: #fffaf0;
+      outline: none;
+    }
+
+    .drop strong { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+    .drop span { color: var(--muted); font-size: 0.92rem; }
+
+    input[type="file"] { display: none; }
+
+    .file {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #eef3f9;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .file.visible { display: flex; }
+    .file b { font-weight: 600; word-break: break-all; }
+    .file small { color: var(--muted); }
+
+    button {
+      margin-top: 18px;
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 650;
+      color: #fff;
+      background: var(--navy);
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) { background: #16375f; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .status {
+      margin-top: 14px;
+      min-height: 1.4em;
+      font-size: 0.95rem;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--ok); }
+    .status.wait { color: var(--navy); }
+
+    .note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .lista {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .lista li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+
+    .lista .meta {
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+    }
+
+    .lista .meta b {
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .lista .meta small { color: var(--muted); }
+
+    .lista a {
+      flex-shrink: 0;
+      text-decoration: none;
+      color: #fff;
+      background: var(--navy);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .lista a:hover { background: #16375f; }
+
+    .vacio {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Convertidor BDV</h1>
+      <p>Carga el estado de cuenta en PDF y descarga los movimientos en un Excel de una sola hoja.</p>
+    </header>
+
+    <section class="card">
+      <form id="form">
+        <label class="drop" id="drop" tabindex="0">
+          <div>
+            <strong>Arrastra el PDF aquí</strong>
+            <span>o haz clic para elegirlo</span>
+          </div>
+          <input id="pdf" name="pdf" type="file" accept="application/pdf,.pdf">
+        </label>
+
+        <div class="file" id="file">
+          <b id="nombre"></b>
+          <small id="peso"></small>
+        </div>
+
+        <button id="enviar" type="submit" disabled>Convertir a Excel</button>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </form>
+      <p class="note">La primera conversión carga el modelo de lectura y puede tardar varios minutos (estados largos o borrosos, más). Cada Excel queda en <code>convertidos</code>. Si el PDF es muy borroso se usa un modo especial (números + tipo por serial).</p>
+    </section>
+
+    <section class="card" id="descargas">
+      <h2>Convertidos</h2>
+      <p class="sub">Archivos listos para descargar. También están en la carpeta <code>convertidos</code> del proyecto.</p>
+      <p class="vacio" id="vacio">Aún no hay conversiones.</p>
+      <ul class="lista" id="lista" hidden></ul>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("form");
+    const input = document.getElementById("pdf");
+    const drop = document.getElementById("drop");
+    const fileBox = document.getElementById("file");
+    const nombre = document.getElementById("nombre");
+    const peso = document.getElementById("peso");
+    const enviar = document.getElementById("enviar");
+    const status = document.getElementById("status");
+    const lista = document.getElementById("lista");
+    const vacio = document.getElementById("vacio");
+
+    function setStatus(text, kind) {
+      status.textContent = text;
+      status.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function formatoPeso(bytes) {
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function mostrarArchivo(file) {
+      if (!file) {
+        fileBox.classList.remove("visible");
+        enviar.disabled = true;
+        return;
+      }
+      nombre.textContent = file.name;
+      peso.textContent = formatoPeso(file.size);
+      fileBox.classList.add("visible");
+      enviar.disabled = false;
+      setStatus("");
+    }
+
+    function pintarLista(archivos) {
+      lista.innerHTML = "";
+      if (!archivos.length) {
+        vacio.hidden = false;
+        lista.hidden = true;
+        return;
+      }
+      vacio.hidden = true;
+      lista.hidden = false;
+      for (const a of archivos) {
+        const li = document.createElement("li");
+        li.innerHTML =
+          '<div class="meta"><b></b><small></small></div><a></a>';
+        li.querySelector("b").textContent = a.nombre;
+        li.querySelector("small").textContent =
+          a.fecha + " · " + formatoPeso(a.bytes);
+        const link = li.querySelector("a");
+        link.href = "/descargar/" + encodeURIComponent(a.nombre);
+        link.textContent = "Descargar";
+        lista.appendChild(li);
+      }
+    }
+
+    async function cargarConvertidos() {
+      try {
+        const res = await fetch("/api/convertidos");
+        if (!res.ok) return;
+        const data = await res.json();
+        pintarLista(data.archivos || []);
+      } catch (_) {}
+    }
+
+    input.addEventListener("change", () => mostrarArchivo(input.files[0]));
+
+    ["dragenter", "dragover"].forEach((ev) => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        drop.classList.add("over");
+      });
+    });
+    ["dragleave", "drop"].forEach((ev) => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        drop.classList.remove("over");
+      });
+    });
+    drop.addEventListener("drop", (e) => {
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      mostrarArchivo(file);
+    });
+    drop.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        input.click();
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const file = input.files[0];
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".pdf")) {
+        setStatus("El archivo debe ser un PDF.", "error");
+        return;
+      }
+
+      enviar.disabled = true;
+      setStatus("Leyendo el estado de cuenta. Esto puede tardar varios minutos…", "wait");
+
+      try {
+        const body = new FormData();
+        body.append("pdf", file);
+        const res = await fetch("/convertir", { method: "POST", body });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_) {}
+
+        if (!res.ok) {
+          setStatus((data && data.error) || "No se pudo convertir el archivo.", "error");
+          enviar.disabled = false;
+          return;
+        }
+
+        setStatus(data.mensaje || "Listo.", "ok");
+        if (data.url) {
+          const a = document.createElement("a");
+          a.href = data.url;
+          a.download = data.nombre || "";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+        await cargarConvertidos();
+        document.getElementById("descargas").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        setStatus("No hubo respuesta del convertidor. Revisa que el servidor siga en marcha.", "error");
+      }
+      enviar.disabled = false;
+    });
+
+    cargarConvertidos();
+  </script>
+</body>
+</html>
